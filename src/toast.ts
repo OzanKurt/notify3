@@ -10,6 +10,9 @@ const visible: Toast[] = [];
 const queue: Toast[] = [];
 const regions = new Map<string, HTMLElement>();
 let live: { polite: HTMLElement; assertive: HTMLElement } | null = null;
+// When the regions went into the page: text written sooner is skipped by screen readers.
+let liveAt = 0;
+const SETTLE = 150;
 let windowCleanups: Cleanup[] = [];
 
 type Resolved = typeof DEFAULTS & ToastOptions & { duration: number };
@@ -39,21 +42,20 @@ function region(position: Position): HTMLElement {
 
 /**
  * Toasts are announced through two persistent live regions: a live region added together with its text is often not
- * read. Returns true when the regions were just created.
+ * read. Returns true when the regions were just (re)created.
  */
 function liveRegions(): boolean {
     if (live?.polite.isConnected) return false;
-    {
-        const make = (mode: string): HTMLElement => {
-            const n = el('div', 'notify3__sr');
-            n.setAttribute('aria-live', mode);
-            n.setAttribute('aria-atomic', 'false');
-            n.dataset.notify3Keep = '';
-            document.body.append(n);
-            return n;
-        };
-        live = { polite: make('polite'), assertive: make('assertive') };
-    }
+    const make = (mode: string): HTMLElement => {
+        const n = el('div', 'notify3__sr');
+        n.setAttribute('aria-live', mode);
+        n.setAttribute('aria-atomic', 'false');
+        n.dataset.notify3Keep = '';
+        document.body.append(n);
+        return n;
+    };
+    live = { polite: make('polite'), assertive: make('assertive') };
+    liveAt = Date.now();
     return true;
 }
 
@@ -64,20 +66,29 @@ if (typeof document !== 'undefined') {
     else document.addEventListener('DOMContentLoaded', () => liveRegions(), { once: true });
 }
 
-// Messages for regions made just now wait a moment, in order, so the regions are registered before text goes in.
-let pending: [string, boolean][] | null = null;
+// Messages for regions inserted less than SETTLE ms ago wait, in order, so the regions are registered before text
+// goes in. This covers regions made at module load too: a flashed toast often runs in the same tick as the import.
+let pending: [string, boolean][] = [];
+let timer: ReturnType<typeof setTimeout> | undefined;
+let run = 0;
 
 function announce(text: string, assertive: boolean): void {
-    if (liveRegions()) {
-        pending = [];
-        setTimeout(() => {
-            const list = pending ?? [];
-            pending = null;
-            list.forEach(([t, a]) => write(t, a));
-        }, 150);
-    }
-    if (pending) pending.push([text, assertive]);
-    else write(text, assertive);
+    const fresh = liveRegions();
+    pending.push([text, assertive]);
+    // Already waiting on the current regions; new regions restart the wait and the old timer is ignored.
+    if (timer !== undefined && !fresh) return;
+    const wait = liveAt + SETTLE - Date.now();
+    if (wait <= 0) return flush();
+    const id = ++run;
+    timer = setTimeout(() => id === run && flush(), wait);
+}
+
+function flush(): void {
+    timer = undefined;
+    run++;
+    const list = pending;
+    pending = [];
+    list.forEach(([t, a]) => write(t, a));
 }
 
 function write(text: string, assertive: boolean): void {
