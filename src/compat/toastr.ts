@@ -42,24 +42,35 @@ function show(type: Exclude<ToastType, 'loading'>, message: string, title?: stri
     const o = { ...toastr.options, ...override };
     if (o.newestOnTop !== undefined) configure({ newestOnTop: o.newestOnTop });
     const html = o.escapeHtml === false;
-    return toast({
+    // toastr ignores a duplicate of a toast on screen; it neither stacks nor refreshes it.
+    const key = `${type}\n${title ?? ''}\n${message}`;
+    const dup = o.preventDuplicates ? shown.get(key) : undefined;
+    if (dup) return dup;
+    const t = toast({
         type,
         title,
         message: html ? undefined : message,
         html: html ? message : undefined,
         position: o.positionClass ? POSITIONS[o.positionClass] : undefined,
         duration: o.timeOut,
-        closeButton: o.closeButton,
-        progress: o.progressBar,
-        id: o.preventDuplicates ? `toastr:${type}:${title ?? ''}:${message}` : undefined,
+        // toastr's own defaults: no close button, no progress bar.
+        closeButton: o.closeButton ?? false,
+        progress: o.progressBar ?? false,
         // toastr closes on any click by default (tapToDismiss).
         onClick: (t, e) => {
             o.onclick?.(e);
             if (o.tapToDismiss !== false) t.close();
         },
-        onClose: o.onHidden && (() => o.onHidden!()),
+        onClose: () => {
+            shown.delete(key);
+            o.onHidden?.();
+        },
     });
+    shown.set(key, t);
+    return t;
 }
+
+const shown = new Map<string, ToastHandle>();
 
 type Show = (message: string, title?: string, options?: ToastrOptions) => ToastHandle;
 

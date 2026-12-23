@@ -16,6 +16,8 @@ export interface SwalOptions {
     text?: string;
     html?: string;
     icon?: DialogIcon;
+    /** SVG or HTML for the icon; trusted markup only. */
+    iconHtml?: string;
     showConfirmButton?: boolean;
     showCancelButton?: boolean;
     showDenyButton?: boolean;
@@ -59,6 +61,7 @@ export function toOptions(o: SwalOptions): DialogOptions {
         text: o.text,
         html: o.html,
         icon: o.icon ?? false,
+        iconHtml: o.iconHtml,
         showConfirm: o.showConfirmButton,
         showCancel: o.showCancelButton,
         showDeny: o.showDenyButton,
@@ -98,7 +101,8 @@ function fire(first?: SwalOptions | string, text?: string, icon?: DialogIcon): P
         });
         return t.promise.then(() => ({ isConfirmed: false, isDenied: false, isDismissed: true, dismiss: 'timer' as const }));
     }
-    return dialog(toOptions(o));
+    // SweetAlert2 resolves value true on confirm and false on deny when there is no other value.
+    return dialog(toOptions(o)).then((r) => (r.isDenied ? { ...r, value: false } : r.isConfirmed && r.value === undefined ? { ...r, value: true } : r));
 }
 
 export const Swal = {
