@@ -43,18 +43,24 @@ function announce(text: string, assertive: boolean): void {
         const make = (mode: string): HTMLElement => {
             const n = el('div', 'notify3__sr');
             n.setAttribute('aria-live', mode);
-            n.setAttribute('aria-atomic', 'true');
+            n.setAttribute('aria-atomic', 'false');
             n.dataset.notify3Keep = '';
             document.body.append(n);
             return n;
         };
         live = { polite: make('polite'), assertive: make('assertive') };
     }
-    const target = assertive ? live.assertive : live.polite;
-    target.textContent = '';
-    // A short gap makes the same text count as a change.
-    setTimeout(() => (target.textContent = text), 60);
+    // Each message is its own node: a second toast right after the first adds to the region instead of replacing
+    // the text before it is read. Old nodes go once a screen reader has had time to read them.
+    const line = el('div', undefined, text);
+    (assertive ? live.assertive : live.polite).append(line);
+    setTimeout(() => line.remove(), 7000);
 }
+
+// Content fields: a new type or a new toast with the same id replaces them instead of keeping the old ones.
+const CONTENT = { title: undefined, message: undefined, html: undefined, icon: undefined, iconHtml: undefined };
+// Where focus was before it entered a toast, to return it when that toast closes.
+let returnFocus: HTMLElement | null = null;
 
 function bindWindow(): void {
     if (windowCleanups.length) return;
@@ -93,7 +99,9 @@ class Toast implements ToastHandle {
 
     show(): void {
         const root = el('div');
-        root.id = this.id;
+        // A user id can hold anything and can be reused while the old toast is still leaving: keep it out of the DOM id.
+        root.id = this.input.id ? nextId('toast') : this.id;
+        root.dataset.notify3Id = this.id;
         this.el = root;
         visible.push(this);
         this.place();
@@ -108,9 +116,10 @@ class Toast implements ToastHandle {
     update(options: Partial<ToastOptions>): ToastHandle {
         if (this.closing) return this;
         // A new type without a duration takes that type's default (a finished loading toast starts its timer).
-        if (options.type && options.type !== this.input.type && !('duration' in options)) delete this.input.duration;
+        const retyped = options.type && options.type !== this.input.type;
+        if (retyped && !('duration' in options)) delete this.input.duration;
         const moved = options.position && options.position !== this.opts.position;
-        Object.assign(this.input, options);
+        Object.assign(this.input, retyped ? CONTENT : {}, options);
         this.opts = resolve(this.input);
         if (!this.el) return this;
         if (moved) this.place();
@@ -133,6 +142,11 @@ class Toast implements ToastHandle {
         this.cleanups = [];
         const root = this.el;
         if (!root) return this.finish();
+        if (root.contains(document.activeElement)) {
+            // Keyboard users stay in the stack: the next toast's first button, else where they came from.
+            const next = visible.find((t) => t !== this && !t.closing && t.el)?.el?.querySelector<HTMLElement>('button');
+            (next ?? (returnFocus?.isConnected ? returnFocus : null))?.focus({ preventScroll: true });
+        }
         // Fix the height so the leaving transition can collapse it and the stack slides up smoothly.
         root.style.height = `${root.offsetHeight}px`;
         void root.offsetHeight;
@@ -210,7 +224,7 @@ class Toast implements ToastHandle {
         root.textContent = '';
 
         const icon = el('div', 'notify3__icon');
-        if (renderIcon(icon, o.icon === undefined ? o.type : o.icon, TYPES)) root.append(icon);
+        if (renderIcon(icon, o.icon === undefined ? o.type : o.icon, TYPES, o.iconHtml)) root.append(icon);
         const content = el('div', 'notify3__content');
         if (o.title) content.append(el('div', 'notify3__title', o.title));
         if (o.html != null || o.message) {
@@ -263,7 +277,11 @@ class Toast implements ToastHandle {
         add(root, 'mouseenter', () => this.opts.pauseOnHover && this.pause('hover'));
         add(root, 'mouseleave', () => this.resume('hover'));
         // Keyboard users get the same time as mouse users: the timer stops while focus is inside.
-        add(root, 'focusin', () => this.pause('focus'));
+        add(root, 'focusin', (e) => {
+            const from = (e as FocusEvent).relatedTarget as HTMLElement | null;
+            if (from && !from.closest('.notify3__region')) returnFocus = from;
+            this.pause('focus');
+        });
         add(root, 'focusout', (e) => !root.contains((e as FocusEvent).relatedTarget as Node | null) && this.resume('focus'));
         add(root, 'keydown', (e) => {
             if ((e as KeyboardEvent).key !== 'Escape') return;
@@ -322,7 +340,7 @@ function find(id: string): Toast | undefined {
 export function toast(options: ToastOptions | string): ToastHandle {
     const o = typeof options === 'string' ? { message: options } : options;
     const existing = o.id ? find(o.id) : undefined;
-    if (existing) return existing.update(o);
+    if (existing) return existing.update({ ...CONTENT, ...o });
     const t = new Toast(o);
     queue.push(t);
     pump();
@@ -352,7 +370,8 @@ export function promise<T>(p: Promise<T>, msgs: PromiseMessages<T>, options: Toa
     const t = toast({ ...options, ...toOptions(msgs.loading, undefined), type: 'loading', duration: 0 });
     const settle = (type: 'success' | 'error', m: Message<never> | undefined, v: unknown): void => {
         if (m === undefined) t.close();
-        else t.update({ duration: options.duration, ...toOptions(m as Message<unknown>, v), type });
+        // The loading text and icon never carry over; the shared options do.
+        else t.update({ ...CONTENT, title: options.title, message: options.message, html: options.html, icon: options.icon, iconHtml: options.iconHtml, duration: options.duration, ...toOptions(m as Message<unknown>, v), type });
     };
     p.then(
         (v) => settle('success', msgs.success as Message<never>, v),

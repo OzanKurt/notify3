@@ -175,7 +175,7 @@
     }));
     document.querySelectorAll('[data-position]').forEach((b) => b.addEventListener('click', () => n.info(b.dataset.position, { position: b.dataset.position })));
     on('plain', () => n.toast({ message: 'Copied to clipboard' }));
-    on('custom-icon', () => n.toast({ title: 'Starred', message: 'Added to favourites.', icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>' }));
+    on('custom-icon', () => n.toast({ title: 'Starred', message: 'Added to favourites.', iconHtml: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>' }));
     on('html', () => n.info('', { title: 'Opt-in HTML', html: 'Read the <a href="#">release notes</a>.' }));
     on('clear', () => n.clear());
 

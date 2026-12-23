@@ -88,8 +88,8 @@ class Dialog implements DialogControl {
             panel.append(x);
         }
         const iconName = o.icon === undefined ? (o.danger ? 'warning' : false) : o.icon;
-        const icon = el('div', `notify3__dialog-icon notify3__dialog-icon--${typeof iconName === 'string' && ICONS.includes(iconName as DialogIcon) ? iconName : 'custom'}`);
-        if (renderIcon(icon, iconName, ICONS)) panel.append(icon);
+        const icon = el('div', `notify3__dialog-icon notify3__dialog-icon--${!o.iconHtml && typeof iconName === 'string' && ICONS.includes(iconName as DialogIcon) ? iconName : 'custom'}`);
+        if (renderIcon(icon, iconName, ICONS, o.iconHtml)) panel.append(icon);
         if (o.title) {
             const title = el('h2', 'notify3__dialog-title', o.title);
             title.id = `${id}-title`;
@@ -101,10 +101,12 @@ class Dialog implements DialogControl {
             if (o.html != null) text.innerHTML = o.html;
             else text.textContent = o.text!;
             text.id = `${id}-text`;
-            panel.setAttribute('aria-describedby', text.id);
+            // Without a title the text names the dialog; describing it with the same text would read it twice.
+            panel.setAttribute(o.title ? 'aria-describedby' : 'aria-labelledby', text.id);
             panel.append(text);
         }
-        if (!o.title && !o.text && o.html == null && o.inputLabel) panel.setAttribute('aria-label', o.inputLabel);
+        // Every dialog needs a name: the title, the text, the input's label, or a localised default.
+        if (!panel.hasAttribute('aria-labelledby')) panel.setAttribute('aria-label', o.inputLabel ?? (panel.getAttribute('role') === 'alertdialog' ? m.alert : m.dialog));
         if (o.input) panel.append(this.buildField(`${id}-input`));
         this.error = el('div', 'notify3__error');
         this.error.id = `${id}-error`;
@@ -136,13 +138,15 @@ class Dialog implements DialogControl {
             }
         }
 
-        host().append(this.root);
+        const parent = host();
+        parent.append(this.root);
         stack.push(this);
         refreshInert();
         lockScroll(true);
         this.bind(backdrop, panel);
+        if (parent !== document.body) this.watchModal(parent);
         this.initialFocus().focus({ preventScroll: true });
-        if (o.timer) this.timer = setTimeout(() => this.dismiss('timer'), o.timer);
+        if (o.timer) this.startTimer(o.timer);
         o.onOpen?.(this);
     }
 
@@ -167,14 +171,40 @@ class Dialog implements DialogControl {
         else this.error.removeAttribute('role');
         const input = this.control();
         if (!input) return;
+        // A radio group is marked as a whole; focus goes to its checked (or first) radio.
+        const marked = this.o.input === 'radio' ? this.field! : input;
         if (message) {
-            input.setAttribute('aria-invalid', 'true');
-            input.setAttribute('aria-describedby', this.error.id);
+            marked.setAttribute('aria-invalid', 'true');
+            marked.setAttribute('aria-describedby', this.error.id);
             input.focus({ preventScroll: true });
         } else {
-            input.removeAttribute('aria-invalid');
-            input.removeAttribute('aria-describedby');
+            marked.removeAttribute('aria-invalid');
+            marked.removeAttribute('aria-describedby');
         }
+    }
+
+    /**
+     * A Bootstrap modal hidden by code would leave this dialog open inside a hidden element, with the page inert and
+     * locked. Its hide events (native in BS5, jQuery-only in BS4) and, as a fallback, losing `.show` dismiss it.
+     */
+    private watchModal(modal: HTMLElement): void {
+        const gone = (): void => this.dismiss('programmatic');
+        for (const type of ['hide.bs.modal', 'hidden.bs.modal']) this.cleanups.push(on(modal, type, gone));
+        const jq = (window as unknown as { jQuery?: (el: Element) => { on(t: string, fn: () => void): unknown; off(t: string, fn: () => void): unknown } }).jQuery;
+        for (const type of jq ? ['hide.bs.modal', 'hidden.bs.modal'] : []) {
+            jq!(modal).on(type, gone);
+            this.cleanups.push(() => jq!(modal).off(type, gone));
+        }
+        const observer = new MutationObserver(() => (!modal.classList.contains('show') || !this.root.isConnected) && gone());
+        observer.observe(modal, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+        this.cleanups.push(() => observer.disconnect());
+    }
+
+    private timerEnd = 0;
+
+    private startTimer(ms: number): void {
+        this.timerEnd = Date.now() + ms;
+        this.timer = setTimeout(() => this.dismiss('timer'), ms);
     }
 
     private buildField(id: string): HTMLElement {
@@ -266,6 +296,13 @@ class Dialog implements DialogControl {
     }
 
     private setBusy(on: boolean): void {
+        // The timer waits while work runs, so its result is not lost to a timeout.
+        if (this.o.timer && on !== this.busy && !this.closed) {
+            if (on) {
+                clearTimeout(this.timer);
+                this.timerEnd -= Date.now();
+            } else this.startTimer(Math.max(0, this.timerEnd));
+        }
         this.busy = on;
         this.el.setAttribute('aria-busy', String(on));
         // aria-disabled, not disabled: a disabled button would drop the focus to <body>.
@@ -338,7 +375,7 @@ class Dialog implements DialogControl {
                 k.stopPropagation();
                 k.preventDefault();
                 if (this.o.closeOnEscape !== false && !this.busy) this.dismiss('escape');
-            } else if (k.key === 'Enter' && (k.target as HTMLElement).matches('input:not([type=checkbox]):not([type=radio])')) {
+            } else if (k.key === 'Enter' && this.buttons.confirm && (k.target as HTMLElement).matches('input:not([type=checkbox]):not([type=radio])')) {
                 k.preventDefault();
                 if (!this.busy) void this.confirm();
             } else if (k.key === 'Tab') this.trapTab(k);
@@ -379,7 +416,7 @@ class Dialog implements DialogControl {
         root.classList.add('is-leaving');
         // Back to the element that opened it, unless that is gone or under another open dialog.
         const top = stack[stack.length - 1];
-        if (this.opener?.isConnected && (!top || top.el.contains(this.opener))) this.opener.focus({ preventScroll: true });
+        if (this.opener?.isConnected && !this.opener.closest('.modal:not(.show)') && (!top || top.el.contains(this.opener))) this.opener.focus({ preventScroll: true });
         else if (top) top.initialFocus().focus({ preventScroll: true });
         afterMotion(this.el, () => root.remove(), 300);
         this.done(result);

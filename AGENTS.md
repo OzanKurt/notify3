@@ -17,7 +17,7 @@ Users of the library want [skills/notify3/SKILL.md](skills/notify3/SKILL.md) ins
 - CSS classes `notify3__*`, custom properties `--n3-*` fed by `--notify3-*` overrides, then host `--color-*` tokens.
 - UI strings in all five locales: en, tr, de, fr, es (`src/i18n/index.ts`).
 - **PHP namespace is `OzanKurt\Notify3`** (capital K).
-- Size: the core global build is about 7.5 KB gzip, each compat build at most 2 KB gzip (`scripts/size.mjs` fails over it).
+- Size: the core global build is about 8 KB gzip, each compat build at most 2 KB gzip (`scripts/size.mjs` fails over it).
 - Code comments and Git content in English. No AI attribution in commits. Imperative commit subjects under 72 characters. No em-dash or en-dash characters.
 
 ## Map

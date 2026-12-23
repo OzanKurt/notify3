@@ -8,6 +8,8 @@ const en = {
     region: 'Notifications',
     loading: 'Loading',
     required: 'Please fill out this field',
+    alert: 'Alert',
+    dialog: 'Dialog',
 };
 
 export type Messages = typeof en;
@@ -24,6 +26,8 @@ export const MESSAGES: Record<'en' | 'tr' | 'de' | 'fr' | 'es', Messages> = {
         region: 'Bildirimler',
         loading: 'Yükleniyor',
         required: 'Lütfen bu alanı doldurun',
+        alert: 'Uyarı',
+        dialog: 'İletişim kutusu',
     },
     de: {
         ok: 'OK',
@@ -35,6 +39,8 @@ export const MESSAGES: Record<'en' | 'tr' | 'de' | 'fr' | 'es', Messages> = {
         region: 'Benachrichtigungen',
         loading: 'Wird geladen',
         required: 'Bitte füllen Sie dieses Feld aus',
+        alert: 'Hinweis',
+        dialog: 'Dialog',
     },
     fr: {
         ok: 'OK',
@@ -46,6 +52,8 @@ export const MESSAGES: Record<'en' | 'tr' | 'de' | 'fr' | 'es', Messages> = {
         region: 'Notifications',
         loading: 'Chargement',
         required: 'Veuillez remplir ce champ',
+        alert: 'Alerte',
+        dialog: 'Boîte de dialogue',
     },
     es: {
         ok: 'Aceptar',
@@ -57,6 +65,8 @@ export const MESSAGES: Record<'en' | 'tr' | 'de' | 'fr' | 'es', Messages> = {
         region: 'Notificaciones',
         loading: 'Cargando',
         required: 'Complete este campo',
+        alert: 'Alerta',
+        dialog: 'Cuadro de diálogo',
     },
 };
 

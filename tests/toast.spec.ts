@@ -32,10 +32,10 @@ describe('toasts', () => {
         expect(toasts()[0]!.querySelector('b')!.textContent).toBe('bold');
     });
 
-    it('takes icon false, custom SVG markup or an element', () => {
+    it('takes icon false, iconHtml markup or an element', () => {
         notify3.success('a', { icon: false });
         expect(toasts()[0]!.querySelector('.notify3__icon')).toBeNull();
-        notify3.info('b', { icon: '<svg class="mine"></svg>' });
+        notify3.info('b', { iconHtml: '<svg class="mine"></svg>' });
         expect(toasts()[0]!.querySelector('svg.mine')).not.toBeNull();
         const span = document.createElement('span');
         notify3.info('c', { icon: span });

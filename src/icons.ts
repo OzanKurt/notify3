@@ -19,16 +19,19 @@ export function iconSvg(name: string): string {
     return svg(`<circle class="notify3__ring" pathLength="1" cx="12" cy="12" r="9.5"/>${paths}`, `notify3__svg--${name}`);
 }
 
-/** Fills `box` with the icon option; returns false when there is no icon. */
-export function renderIcon(box: HTMLElement, icon: unknown, builtIn: readonly string[]): boolean {
+/** Fills `box` with the icon option; returns false when there is no icon. A string is a built-in name only. */
+export function renderIcon(box: HTMLElement, icon: unknown, builtIn: readonly string[], markup?: string): boolean {
     box.textContent = '';
-    if (icon === false || icon == null || icon === '') return false;
-    if (typeof icon === 'object' && (icon as Node).nodeType === 1) {
+    if (markup) {
+        // Integrator-supplied markup through the explicit iconHtml option (documented as trusted).
+        box.innerHTML = markup;
+        return true;
+    }
+    if (icon && typeof icon === 'object' && (icon as Node).nodeType === 1) {
         box.append(icon as Element);
         return true;
     }
-    if (typeof icon !== 'string') return false;
-    // Integrator-supplied markup (documented as trusted); a name picks a built-in icon.
-    box.innerHTML = builtIn.includes(icon) ? iconSvg(icon) : icon;
+    if (typeof icon !== 'string' || !builtIn.includes(icon)) return false;
+    box.innerHTML = iconSvg(icon);
     return true;
 }

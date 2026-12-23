@@ -5,11 +5,8 @@ export type DialogIcon = 'success' | 'error' | 'warning' | 'info' | 'question';
 export type Position = 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
 export type Variant = 'primary' | 'danger' | 'success' | 'default';
 
-/**
- * A built-in icon name, `false` for none, an element, or SVG markup. Markup is inserted as HTML,
- * so it must come from your code, never from user input.
- */
-export type IconOption<T extends string> = T | false | string | Element;
+/** A built-in icon name, `false` for none, or an element. Markup goes through `iconHtml`. */
+export type IconOption<T extends string> = T | false | Element;
 
 export interface ToastAction {
     label: string;
@@ -29,6 +26,8 @@ export interface ToastOptions {
     html?: string;
     /** Defaults to the type's icon. */
     icon?: IconOption<ToastType>;
+    /** SVG markup for the icon, inserted as HTML: only markup from your code, never user input. */
+    iconHtml?: string;
     position?: Position;
     /** Milliseconds until it closes; `0` keeps it open. Default 5000, loading 0. */
     duration?: number;
@@ -84,6 +83,8 @@ export interface DialogOptions {
     /** HTML instead of `text`. Only for markup you trust: it is not sanitised. */
     html?: string;
     icon?: IconOption<DialogIcon>;
+    /** SVG markup for the icon, inserted as HTML: only markup from your code, never user input. */
+    iconHtml?: string;
     confirmText?: string;
     denyText?: string;
     cancelText?: string;

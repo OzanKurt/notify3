@@ -64,7 +64,8 @@ notify3.clear();
 | `type` | | `success`, `error`, `warning`, `info`, `loading`: icon, colour and live region |
 | `title`, `message` | | plain text |
 | `html` | | HTML instead of `message`; only for markup you trust, it is not sanitised |
-| `icon` | the type's icon | a built-in name, `false`, an element, or SVG markup (from your code) |
+| `icon` | the type's icon | a built-in name, `false`, or an element |
+| `iconHtml` | | SVG markup for the icon, inserted as HTML: only markup from your code |
 | `position` | `top-right` | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` |
 | `duration` | `5000`; `0` for `loading` | milliseconds; `0` stays until closed |
 | `progress` | `true` | bar that shrinks with the timer |
@@ -78,7 +79,7 @@ notify3.clear();
 
 `configure()` also takes `maxVisible` (5; the rest wait in a queue), `newestOnTop` (`true`), `locale` and `messages`.
 
-A `loading` toast stays until it is updated or closed; `update({ type: 'success' })` without a duration starts the success timer. Escape closes the focused toast.
+A `loading` toast stays until it is updated or closed; `update({ type: 'success' })` without a duration starts the success timer. Escape closes the focused toast; focus then moves to the next toast, or back to where it was before. Every toast is announced, also several in a row.
 
 ## Dialogs
 
@@ -99,7 +100,8 @@ A string argument is the title. `prompt` resolves the input's value (a string; `
 |---|---|---|
 | `title`, `text` | | plain text |
 | `html` | | HTML instead of `text`; only for markup you trust |
-| `icon` | none; `question` for `confirm`, `warning` for `danger` | `success`, `error`, `warning`, `info`, `question`, `false`, an element or SVG markup |
+| `icon` | none; `question` for `confirm`, `warning` for `danger` | `success`, `error`, `warning`, `info`, `question`, `false`, or an element |
+| `iconHtml` | | SVG markup for the icon; only markup from your code |
 | `confirmText`, `denyText`, `cancelText` | localized OK / Confirm, No, Cancel | |
 | `showConfirm`, `showDeny`, `showCancel` | `true`, `false`, `false` (`confirm` and `prompt` show Cancel) | |
 | `confirmVariant`, `denyVariant`, `cancelVariant` | `primary`, `default`, `default` | `primary`, `danger`, `success`, `default` |
@@ -124,11 +126,12 @@ A string argument is the title. `prompt` resolves the input's value (a string; `
 
 ### How dialogs behave
 
-- The panel is `role="alertdialog"` (or `dialog`) with `aria-modal`, `aria-labelledby` (title) and `aria-describedby` (text). Focus moves into it (the input, Cancel for `danger`, otherwise Confirm), Tab and Shift+Tab cycle inside it, and focus returns to the element that opened it.
+- The panel is `role="alertdialog"` (or `dialog`) with `aria-modal`, `aria-labelledby` (title) and `aria-describedby` (text). Without a title the text names it, else the input's label, else a localized "Alert" or "Dialog". Focus moves into it (the input, Cancel for `danger`, otherwise Confirm), Tab and Shift+Tab cycle inside it, and focus returns to the element that opened it.
 - Everything else on the page gets `inert`, except notify3's toasts, which stay readable and clickable. Page scroll is locked, and the scrollbar's width goes into body padding so nothing shifts.
 - Escape and a click on the backdrop dismiss it (configurable); Enter in a single-line input confirms. While `validate` or `preConfirm` runs, the buttons are `aria-disabled` and dismissing is blocked.
 - Dialogs stack: the one below becomes inert, Escape closes only the top one, and closing it returns focus to the one below.
-- Inside an open Bootstrap 4 or 5 modal the dialog is placed in the modal, so Bootstrap's focus trap leaves it alone, and Escape stops at the dialog instead of closing the modal too.
+- Inside an open Bootstrap 4 or 5 modal the dialog is placed in the modal, so Bootstrap's focus trap leaves it alone, and Escape stops at the dialog instead of closing the modal too. When code hides that modal (`hide.bs.modal`, `hidden.bs.modal`, or the modal losing `.show`), the dialog is dismissed with `dismiss: 'programmatic'` and the page is unlocked.
+- A `timer` waits while `validate` or `preConfirm` runs.
 - Validation messages appear under the input with `role="alert"`, `aria-invalid` and `aria-describedby`.
 
 ## Migrating from SweetAlert2 and toastr
@@ -150,8 +153,10 @@ With a bundler: `import { Swal } from '@ozankurt/notify3/compat/swal'` and `impo
 
 Known differences:
 
+- `Swal.fire` resolves `value: true` on confirm and `value: false` on deny when there is no input or `preConfirm` value, as SweetAlert2 does.
+- `title` and `text` are text; SweetAlert2 rendered `title` as HTML. Pass `html` for markup. `iconHtml` is supported.
 - Other SweetAlert2 options (`customClass`, `buttonsStyling`, `reverseButtons`, `confirmButtonColor`, `backdrop`, `grow`...) are ignored, and `toast: true` resolves when the toast closes with `dismiss: 'timer'`.
-- toastr messages are text unless `escapeHtml: false` is set explicitly; old toastr rendered HTML by default. `extendedTimeOut` is ignored: notify3 pauses while hovered and resumes where it stopped.
+- toastr messages are text unless `escapeHtml: false` is set explicitly; old toastr rendered HTML by default. As in toastr, there is no close button or progress bar unless `closeButton` or `progressBar` is set, and `preventDuplicates` ignores a toast already on screen. `extendedTimeOut` is ignored: notify3 pauses while hovered and resumes where it stopped.
 - toastr functions return a notify3 toast handle, not a jQuery object.
 
 ## Frameworks
@@ -186,11 +191,11 @@ Livewire needs nothing extra: the global build shows a toast for every `notify3`
 $this->dispatch('notify3', type: 'success', message: 'Saved');   // Livewire 3
 ```
 
-The payload is `{ type, message, title, ...toast options }`; an array whose first item is that object works too. In a bundled app call `notify3.listen()` once to get the same listener (it returns a stop function).
+The payload is `{ type, message, title, ...toast options }`; an array whose first item is that object works too. Event payloads can carry user data, so `html` and `iconHtml` are dropped; `notify3.listen(window, 'notify3', { allowHtml: true })` keeps them. In a bundled app call `notify3.listen()` once to get the same listener (it returns a stop function).
 
 ## i18n
 
-Built-in strings (OK, Confirm, Cancel, No, Close, the close button and region labels, Loading) come in English, Turkish, German, French and Spanish. The locale is `configure({ locale })` or a dialog's `locale`, then `<html lang>`, then `navigator.language`. `configure({ messages: { cancel: 'Back' } })` overrides single strings; `MESSAGES` is exported.
+Built-in strings (OK, Confirm, Cancel, No, Close, the close button and region labels, Loading, and the Alert and Dialog fallback names) come in English, Turkish, German, French and Spanish. The locale is `configure({ locale })` or a dialog's `locale`, then `<html lang>`, then `navigator.language`. `configure({ messages: { cancel: 'Back' } })` overrides single strings; `MESSAGES` is exported.
 
 ## Theming
 
@@ -210,7 +215,7 @@ Gzip, from `npm run build`:
 
 | File | Size |
 |---|---|
-| `notify3.global.js` (toasts, dialogs, icons, i18n, jQuery hook) | 7.3 KB |
+| `notify3.global.js` (toasts, dialogs, icons, i18n, jQuery hook) | 7.9 KB |
 | `notify3.css` | 3.6 KB |
 | `notify3.compat.swal.js` | 0.8 KB |
 | `notify3.compat.toastr.js` | 0.6 KB |

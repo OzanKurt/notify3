@@ -5,14 +5,18 @@ import type { ToastOptions } from './types';
 
 /**
  * Shows a toast for every `notify3` event on window: `{ type, message, title, ...toast options }`. Livewire's
- * `$this->dispatch('notify3', type: 'success', message: 'Saved')` sends exactly that. Returns a stop function.
+ * `$this->dispatch('notify3', type: 'success', message: 'Saved')` sends exactly that. Event payloads may carry user
+ * data, so `html` and `iconHtml` are dropped unless `allowHtml` is set. Returns a stop function.
  */
-export function listen(target: EventTarget = window, name = 'notify3'): () => void {
+export function listen(target: EventTarget = window, name = 'notify3', { allowHtml = false } = {}): () => void {
     return on(target, name, (e) => {
         const detail = (e as CustomEvent).detail;
         // Livewire 2 and positional Livewire 3 params arrive as an array.
         const payload = (Array.isArray(detail) ? detail[0] : detail) as ToastOptions | string | undefined;
-        if (payload) toast(payload);
+        if (!payload) return;
+        if (typeof payload === 'string' || allowHtml) return void toast(payload);
+        const { html: _h, iconHtml: _i, ...safe } = payload;
+        toast(safe);
     });
 }
 
