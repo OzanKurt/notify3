@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>notify3 examples</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="../node_modules/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../src/notify3.css">
+    <link rel="stylesheet" href="../src/themes/bootstrap5.css" id="theme">
+    <style>
+        :root { color-scheme: light; }
+        :root[data-bs-theme="dark"] { color-scheme: dark; }
+        section { margin-bottom: 2.5rem; }
+        .btn { margin: 0 .25rem .5rem 0; }
+        h2 { font-size: 1.25rem; margin-bottom: 1rem; }
+        pre { font-size: .8125rem; }
+    </style>
+</head>
+<body>
+<main class="container py-4">
+    <h1 class="h3 mb-3">notify3</h1>
+    <p class="text-body-secondary">Run <code>npm run build</code> first: this page loads <code>dist/notify3.global.js</code> and the compat builds. Bootstrap is here for the page and the modal demo; notify3 does not need it.</p>
+
+    <div class="d-flex flex-wrap gap-3 align-items-center mb-4">
+        <label for="theme-select" class="mb-0">Theme</label>
+        <select id="theme-select" class="form-select w-auto">
+            <option value="">default (--color-* tokens)</option>
+            <option value="bootstrap5" selected>bootstrap5</option>
+            <option value="bootstrap4">bootstrap4</option>
+        </select>
+        <label for="locale" class="mb-0">Locale</label>
+        <select id="locale" class="form-select w-auto">
+            <option>en</option><option>tr</option><option>de</option><option>fr</option><option>es</option>
+        </select>
+        <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="dark">
+            <label class="form-check-label" for="dark">Dark</label>
+        </div>
+        <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="newest" checked>
+            <label class="form-check-label" for="newest">Newest on top</label>
+        </div>
+    </div>
+
+    <section>
+        <h2>Toast types</h2>
+        <button class="btn btn-success" data-toast="success">Success</button>
+        <button class="btn btn-danger" data-toast="error">Error</button>
+        <button class="btn btn-warning" data-toast="warning">Warning</button>
+        <button class="btn btn-info" data-toast="info">Info</button>
+        <button class="btn btn-secondary" data-toast="loading">Loading (sticky)</button>
+        <button class="btn btn-outline-secondary" id="plain">Message only, no icon</button>
+        <button class="btn btn-outline-secondary" id="custom-icon">Custom SVG icon</button>
+        <button class="btn btn-outline-secondary" id="html">Opt-in HTML</button>
+        <button class="btn btn-outline-danger" id="clear">Clear all</button>
+    </section>
+
+    <section>
+        <h2>Positions</h2>
+        <button class="btn btn-outline-primary" data-position="top-left">top-left</button>
+        <button class="btn btn-outline-primary" data-position="top-center">top-center</button>
+        <button class="btn btn-outline-primary" data-position="top-right">top-right</button>
+        <button class="btn btn-outline-primary" data-position="bottom-left">bottom-left</button>
+        <button class="btn btn-outline-primary" data-position="bottom-center">bottom-center</button>
+        <button class="btn btn-outline-primary" data-position="bottom-right">bottom-right</button>
+    </section>
+
+    <section>
+        <h2>Behaviour</h2>
+        <button class="btn btn-primary" id="promise-ok">Promise that resolves</button>
+        <button class="btn btn-primary" id="promise-fail">Promise that rejects</button>
+        <button class="btn btn-outline-primary" id="actions">Actions (Undo)</button>
+        <button class="btn btn-outline-primary" id="dedupe">Same id updates (<span id="count">0</span>)</button>
+        <button class="btn btn-outline-primary" id="sticky">Sticky (duration 0)</button>
+        <button class="btn btn-outline-primary" id="queue">Queue: 9 at once (max 5)</button>
+        <button class="btn btn-outline-primary" id="clickable">Click handler</button>
+        <button class="btn btn-outline-primary" id="no-progress">No progress, no close button</button>
+        <p class="text-body-secondary small mb-0">Timers pause on hover, while a toast has focus and while the window is in the background. On touch screens, swipe a toast sideways to dismiss it. Escape closes the focused toast.</p>
+    </section>
+
+    <section>
+        <h2>Dialogs</h2>
+        <button class="btn btn-primary" id="alert">Alert</button>
+        <button class="btn btn-primary" id="confirm">Confirm</button>
+        <button class="btn btn-danger" id="danger">Destructive confirm</button>
+        <button class="btn btn-primary" id="dialog3">Confirm, deny, cancel</button>
+        <button class="btn btn-primary" id="preconfirm">preConfirm with loading</button>
+        <button class="btn btn-primary" id="timer">Timer with progress</button>
+        <button class="btn btn-primary" id="stacked">Stacked dialogs</button>
+        <button class="btn btn-primary" id="loading-api">showLoading() / hideLoading()</button>
+        <button class="btn btn-primary" id="icons">Every icon</button>
+    </section>
+
+    <section>
+        <h2>Prompts</h2>
+        <button class="btn btn-outline-primary" id="p-text">Text, required</button>
+        <button class="btn btn-outline-primary" id="p-email">Email, async validation</button>
+        <button class="btn btn-outline-primary" id="p-number">Number</button>
+        <button class="btn btn-outline-primary" id="p-password">Password</button>
+        <button class="btn btn-outline-primary" id="p-textarea">Textarea</button>
+        <button class="btn btn-outline-primary" id="p-select">Select</button>
+        <button class="btn btn-outline-primary" id="p-radio">Radio</button>
+        <button class="btn btn-outline-primary" id="p-checkbox">Checkbox</button>
+    </section>
+
+    <section>
+        <h2>Inside a Bootstrap 5 modal</h2>
+        <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#bs-modal">Open modal</button>
+        <p class="text-body-secondary small mb-0">Escape closes the notify3 dialog first, then the modal. Focus stays in the dialog and returns to the button inside the modal. See <a href="bootstrap4.html">bootstrap4.html</a> for Bootstrap 4.</p>
+    </section>
+
+    <section>
+        <h2>Compat: Swal.fire and toastr</h2>
+        <button class="btn btn-outline-dark" id="swal-basic">Swal.fire('Hello', 'World', 'success')</button>
+        <button class="btn btn-outline-dark" id="swal-confirm">Swal.fire with showCancelButton</button>
+        <button class="btn btn-outline-dark" id="swal-input">Swal.fire with input and inputValidator</button>
+        <button class="btn btn-outline-dark" id="swal-toast">Swal.fire({ toast: true })</button>
+        <button class="btn btn-outline-dark" id="toastr">toastr.success(msg, title)</button>
+        <button class="btn btn-outline-dark" id="toastr-error">toastr.error with options</button>
+    </section>
+
+    <section>
+        <h2>Browser event (Livewire)</h2>
+        <button class="btn btn-outline-dark" id="event">dispatch 'notify3' on window</button>
+        <pre class="mt-2 mb-0">window.dispatchEvent(new CustomEvent('notify3', { detail: { type: 'success', message: 'From an event' } }))</pre>
+    </section>
+
+    <section>
+        <h2>Log</h2>
+        <pre id="log" class="border rounded p-2" style="min-height: 6rem"></pre>
+    </section>
+</main>
+
+<div class="modal fade" id="bs-modal" tabindex="-1" aria-labelledby="bs-modal-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bs-modal-title">Edit project</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label for="modal-name" class="form-label">Name</label>
+                <input id="modal-name" class="form-control mb-3" value="Website relaunch">
+                <button class="btn btn-danger" id="modal-delete">Delete project</button>
+                <button class="btn btn-outline-primary" id="modal-rename">Rename with a prompt</button>
+                <button class="btn btn-outline-primary" id="modal-toast">Toast</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="../node_modules/jquery/dist/jquery.min.js"></script>
+<script src="../node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../dist/notify3.global.js"></script>
+<script src="../dist/notify3.compat.swal.js"></script>
+<script src="../dist/notify3.compat.toastr.js"></script>
+<script>
+    const n = window.notify3;
+    const $id = (id) => document.getElementById(id);
+    const on = (id, fn) => $id(id).addEventListener('click', fn);
+    const log = (line) => { $id('log').textContent = line + '\n' + $id('log').textContent; };
+    const wait = (ms, fail) => new Promise((resolve, reject) => setTimeout(() => (fail ? reject(new Error('The server did not answer')) : resolve('ok')), ms));
+    const lines = {
+        success: ['Changes saved', 'Your profile is up to date.'],
+        error: ['Upload failed', 'The file is larger than 10 MB.'],
+        warning: ['Storage almost full', '92% of your quota is used.'],
+        info: ['New version', 'Reload to get the latest features.'],
+        loading: ['Exporting', 'Preparing 1,240 rows...'],
+    };
+
+    document.querySelectorAll('[data-toast]').forEach((b) => b.addEventListener('click', () => {
+        const [title, message] = lines[b.dataset.toast];
+        n[b.dataset.toast](message, { title });
+    }));
+    document.querySelectorAll('[data-position]').forEach((b) => b.addEventListener('click', () => n.info(b.dataset.position, { position: b.dataset.position })));
+    on('plain', () => n.toast({ message: 'Copied to clipboard' }));
+    on('custom-icon', () => n.toast({ title: 'Starred', message: 'Added to favourites.', icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>' }));
+    on('html', () => n.info('', { title: 'Opt-in HTML', html: 'Read the <a href="#">release notes</a>.' }));
+    on('clear', () => n.clear());
+
+    on('promise-ok', () => n.promise(wait(1800), { loading: 'Saving draft...', success: 'Draft saved', error: (e) => e.message }));
+    on('promise-fail', () => n.promise(wait(1800, true), { loading: 'Publishing...', success: 'Published', error: (e) => ({ title: 'Could not publish', message: e.message }) }).catch(() => {}));
+    on('actions', () => n.info('3 files moved to the bin.', { title: 'Deleted', duration: 8000, actions: [{ label: 'Undo', variant: 'primary', onClick: () => n.success('Restored 3 files') }, { label: 'View bin' }] }));
+    let count = 0;
+    on('dedupe', () => { count++; $id('count').textContent = count; n.info(`Clicked ${count} times`, { id: 'counter', title: 'One toast' }); });
+    on('sticky', () => n.warning('Stays until you close it.', { title: 'Sticky', duration: 0 }));
+    on('queue', () => { for (let i = 1; i <= 9; i++) n.info(`Toast ${i} of 9`, { duration: 2500 }); });
+    on('clickable', () => n.info('Click me', { onClick: (t) => { log('toast clicked'); t.close(); } }));
+    on('no-progress', () => n.success('Quietly done', { progress: false, closeButton: false }));
+
+    on('alert', async () => log('alert: ' + await n.alert({ title: 'Payment received', text: 'We sent the receipt to your inbox.', icon: 'success' })));
+    on('confirm', async () => log('confirm: ' + await n.confirm({ title: 'Publish this post?', text: 'Subscribers get an email right away.' })));
+    on('danger', async () => log('danger: ' + await n.confirm({ title: 'Delete "Website relaunch"?', text: 'The project, its 48 tasks and all files are removed. This cannot be undone.', danger: true, confirmText: 'Delete project' })));
+    on('dialog3', async () => log('dialog: ' + JSON.stringify(await n.dialog({ title: 'Save changes?', text: 'You have unsaved edits in this document.', icon: 'question', showDeny: true, showCancel: true, confirmText: 'Save', denyText: "Don't save" }))));
+    on('preconfirm', async () => log('preConfirm: ' + JSON.stringify(await n.dialog({ title: 'Send invitation?', text: 'ada@example.com gets an invite link.', icon: 'info', showCancel: true, confirmText: 'Send', preConfirm: () => wait(1500).then(() => 'sent') }))));
+    on('timer', () => n.dialog({ title: 'Signed out', text: 'Redirecting in 3 seconds.', icon: 'info', timer: 3000, timerProgress: true, showConfirm: false }));
+    on('stacked', async () => {
+        const r = await n.dialog({ title: 'Archive 12 items?', icon: 'question', showCancel: true, confirmText: 'Continue', preConfirm: () => n.confirm({ title: 'Are you sure?', text: 'This second dialog stacks on the first.', danger: true, confirmText: 'Archive' }) });
+        log('stacked: ' + JSON.stringify(r));
+    });
+    on('loading-api', () => {
+        n.dialog({ title: 'Checking for updates', icon: 'info', onOpen: (d) => { d.showLoading(); setTimeout(() => d.hideLoading(), 1500); } });
+    });
+    on('icons', async () => { for (const icon of ['success', 'error', 'warning', 'info', 'question']) if (!(await n.alert({ title: icon, icon }))) break; });
+
+    on('p-text', async () => log('text: ' + await n.prompt({ title: 'Name your board', inputPlaceholder: 'e.g. Q3 roadmap', validate: (v) => (v.trim() ? null : 'Please enter a name') })));
+    on('p-email', async () => log('email: ' + await n.prompt({ title: 'Invite a teammate', input: 'email', inputLabel: 'Email address', inputPlaceholder: 'name@company.com', validate: (v) => wait(600).then(() => (/^\S+@\S+\.\S+$/.test(v) ? (v.endsWith('@example.com') ? 'This address is already on the team' : null) : 'Enter a valid email address')) })));
+    on('p-number', async () => log('number: ' + await n.prompt({ title: 'How many seats?', input: 'number', inputValue: '5', inputAttributes: { min: '1', max: '50' } })));
+    on('p-password', async () => log('password: ' + ((await n.prompt({ title: 'Confirm your password', input: 'password', inputLabel: 'Password', icon: 'warning' })) === null ? 'cancelled' : 'entered')));
+    on('p-textarea', async () => log('textarea: ' + await n.prompt({ title: 'Leave a comment', input: 'textarea', inputPlaceholder: 'What do you think?' })));
+    on('p-select', async () => log('select: ' + await n.prompt({ title: 'Move to', input: 'select', inputPlaceholder: 'Choose a list', inputOptions: { todo: 'To do', doing: 'In progress', done: 'Done' }, validate: (v) => (v ? null : 'Pick a list') })));
+    on('p-radio', async () => log('radio: ' + await n.prompt({ title: 'Export format', input: 'radio', inputLabel: 'Format', inputOptions: [['csv', 'CSV'], ['xlsx', 'Excel'], ['pdf', 'PDF']], inputValue: 'csv' })));
+    on('p-checkbox', async () => log('checkbox: ' + await n.prompt({ title: 'Terms of service', input: 'checkbox', inputPlaceholder: 'I accept the terms', validate: (v) => (v ? null : 'You need to accept the terms') })));
+
+    on('modal-delete', async () => {
+        const ok = await n.confirm({ title: 'Delete this project?', text: 'This cannot be undone.', danger: true, confirmText: 'Delete' });
+        log('modal delete: ' + ok);
+        if (ok) { bootstrap.Modal.getInstance($id('bs-modal')).hide(); n.success('Project deleted'); }
+    });
+    on('modal-rename', async () => {
+        const name = await n.prompt({ title: 'Rename project', inputValue: $id('modal-name').value, validate: (v) => (v.trim().length >= 3 ? null : 'Use at least 3 characters') });
+        if (name !== null) $id('modal-name').value = name;
+    });
+    on('modal-toast', () => n.info('Toasts show above the modal.'));
+
+    on('swal-basic', () => Swal.fire('Hello', 'World', 'success'));
+    on('swal-confirm', async () => {
+        const r = await Swal.fire({ title: 'Are you sure?', text: "You won't be able to revert this!", icon: 'warning', showCancelButton: true, confirmButtonText: 'Yes, delete it!' });
+        if (r.isConfirmed) Swal.fire('Deleted!', 'Your file has been deleted.', 'success');
+    });
+    on('swal-input', async () => {
+        const { value } = await Swal.fire({ title: 'Enter your IP address', input: 'text', inputLabel: 'Your IP address', showCancelButton: true, inputValidator: (v) => (!v ? 'You need to write something!' : null) });
+        if (value) Swal.fire(`Your IP address is ${value}`);
+    });
+    on('swal-toast', () => Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Signed in successfully', timer: 3000, timerProgressBar: true }));
+    on('toastr', () => toastr.success('Have fun storming the castle!', 'Miracle Max Says'));
+    on('toastr-error', () => toastr.error('I do not think that word means what you think it means.', 'Inconceivable!', { positionClass: 'toast-bottom-right', timeOut: 0, closeButton: true }));
+
+    on('event', () => window.dispatchEvent(new CustomEvent('notify3', { detail: { type: 'success', message: 'From an event' } })));
+
+    $id('theme-select').addEventListener('change', (e) => {
+        const link = $id('theme');
+        link.disabled = !e.target.value;
+        if (e.target.value) link.href = '../src/themes/' + e.target.value + '.css';
+    });
+    $id('dark').addEventListener('change', (e) => { document.documentElement.dataset.bsTheme = e.target.checked ? 'dark' : 'light'; });
+    $id('locale').addEventListener('change', (e) => { document.documentElement.lang = e.target.value; n.configure({ locale: e.target.value }); });
+    $id('newest').addEventListener('change', (e) => n.configure({ newestOnTop: e.target.checked }));
+</script>
+</body>
+</html>

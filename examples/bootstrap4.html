@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>notify3 in Bootstrap 4</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="../node_modules/bootstrap4/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../src/notify3.css">
+    <link rel="stylesheet" href="../src/themes/bootstrap4.css">
+</head>
+<body>
+<main class="container py-4">
+    <h1 class="h3">notify3 in a Bootstrap 4 modal</h1>
+    <p class="text-muted">Bootstrap 4 traps focus in its modal and closes it on Escape through jQuery. notify3 places its dialog inside the open modal, so the trap leaves it alone, and stops Escape before the modal sees it. <a href="index.html">Back to all examples</a>.</p>
+    <button class="btn btn-dark" data-toggle="modal" data-target="#m">Open modal</button>
+    <button class="btn btn-outline-primary" id="toast">Toast</button>
+    <pre id="log" class="border rounded p-2 mt-3" style="min-height: 4rem"></pre>
+</main>
+
+<div class="modal fade" id="m" tabindex="-1" aria-labelledby="m-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="m-title">Invoice #1042</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <button class="btn btn-danger" id="void">Void invoice</button>
+                <button class="btn btn-outline-primary" id="note">Add a note</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="../node_modules/jquery3/dist/jquery.min.js"></script>
+<script src="../node_modules/bootstrap4/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../dist/notify3.global.js"></script>
+<script>
+    const log = (line) => { const out = document.getElementById('log'); out.textContent = line + '\n' + out.textContent; };
+    $('#void').on('click', async () => log('void: ' + await notify3.confirm({ title: 'Void invoice #1042?', text: 'The customer is notified.', danger: true, confirmText: 'Void' })));
+    $('#note').on('click', async () => log('note: ' + await notify3.prompt({ title: 'Add a note', input: 'textarea', validate: (v) => (v.trim() ? null : 'Write something first') })));
+    $('#toast').on('click', () => $.notify3.success('jQuery plugin: $.notify3'));
+    $('#m').on('hidden.bs.modal', () => log('modal hidden'));
+</script>
+</body>
+</html>
