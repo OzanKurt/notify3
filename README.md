@@ -79,7 +79,7 @@ notify3.clear();
 
 `configure()` also takes `maxVisible` (5; the rest wait in a queue), `newestOnTop` (`true`), `locale` and `messages`.
 
-A `loading` toast stays until it is updated or closed; `update({ type: 'success' })` without a duration starts the success timer. Escape closes the focused toast; focus then moves to the next toast, or back to where it was before. Every toast is announced, also several in a row.
+A `loading` toast stays until it is updated or closed; `update({ type: 'success' })` without a duration starts the success timer and keeps the text; a new type together with new content (`update({ type: 'success', message: 'Done' })`) replaces title, message, html and icon. Escape closes the focused toast; focus then moves to the next toast, or back to where it was before. Every toast is announced, also several in a row.
 
 ## Dialogs
 
@@ -130,8 +130,8 @@ A string argument is the title. `prompt` resolves the input's value (a string; `
 - Everything else on the page gets `inert`, except notify3's toasts, which stay readable and clickable. Page scroll is locked, and the scrollbar's width goes into body padding so nothing shifts.
 - Escape and a click on the backdrop dismiss it (configurable); Enter in a single-line input confirms. While `validate` or `preConfirm` runs, the buttons are `aria-disabled` and dismissing is blocked.
 - Dialogs stack: the one below becomes inert, Escape closes only the top one, and closing it returns focus to the one below.
-- Inside an open Bootstrap 4 or 5 modal the dialog is placed in the modal, so Bootstrap's focus trap leaves it alone, and Escape stops at the dialog instead of closing the modal too. When code hides that modal (`hide.bs.modal`, `hidden.bs.modal`, or the modal losing `.show`), the dialog is dismissed with `dismiss: 'programmatic'` and the page is unlocked.
-- A `timer` waits while `validate` or `preConfirm` runs.
+- Inside an open Bootstrap 4 or 5 modal the dialog is placed in the modal, so Bootstrap's focus trap leaves it alone, and Escape stops at the dialog instead of closing the modal too. When code hides that modal (`hide.bs.modal` that no listener cancels, `hidden.bs.modal`, or the modal losing `.show`), the dialog is dismissed with `dismiss: 'programmatic'` and the page is unlocked.
+- A `timer` waits while notify3 runs `validate` or `preConfirm`; `showLoading()` leaves it running, as in SweetAlert2.
 - Validation messages appear under the input with `role="alert"`, `aria-invalid` and `aria-describedby`.
 
 ## Migrating from SweetAlert2 and toastr
@@ -215,7 +215,7 @@ Gzip, from `npm run build`:
 
 | File | Size |
 |---|---|
-| `notify3.global.js` (toasts, dialogs, icons, i18n, jQuery hook) | 7.9 KB |
+| `notify3.global.js` (toasts, dialogs, icons, i18n, jQuery hook) | 8.1 KB |
 | `notify3.css` | 3.6 KB |
 | `notify3.compat.swal.js` | 0.8 KB |
 | `notify3.compat.toastr.js` | 0.6 KB |

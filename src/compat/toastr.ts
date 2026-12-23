@@ -44,8 +44,9 @@ function show(type: Exclude<ToastType, 'loading'>, message: string, title?: stri
     const html = o.escapeHtml === false;
     // toastr ignores a duplicate of a toast on screen; it neither stacks nor refreshes it.
     const key = `${type}\n${title ?? ''}\n${message}`;
+    // A toast that is closing (after clear(), during its leave animation) is no longer a duplicate.
     const dup = o.preventDuplicates ? shown.get(key) : undefined;
-    if (dup) return dup;
+    if (dup && !(dup as { closing?: boolean }).closing) return dup;
     const t = toast({
         type,
         title,
@@ -62,7 +63,7 @@ function show(type: Exclude<ToastType, 'loading'>, message: string, title?: stri
             if (o.tapToDismiss !== false) t.close();
         },
         onClose: () => {
-            shown.delete(key);
+            if (shown.get(key) === t) shown.delete(key);
             o.onHidden?.();
         },
     });

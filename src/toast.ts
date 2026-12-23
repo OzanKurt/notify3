@@ -37,9 +37,13 @@ function region(position: Position): HTMLElement {
     return r;
 }
 
-/** Toasts are announced through two persistent live regions: a live region added together with its text is often not read. */
-function announce(text: string, assertive: boolean): void {
-    if (!live || !live.polite.isConnected) {
+/**
+ * Toasts are announced through two persistent live regions: a live region added together with its text is often not
+ * read. Returns true when the regions were just created.
+ */
+function liveRegions(): boolean {
+    if (live?.polite.isConnected) return false;
+    {
         const make = (mode: string): HTMLElement => {
             const n = el('div', 'notify3__sr');
             n.setAttribute('aria-live', mode);
@@ -50,10 +54,37 @@ function announce(text: string, assertive: boolean): void {
         };
         live = { polite: make('polite'), assertive: make('assertive') };
     }
+    return true;
+}
+
+// Created as soon as there is a body, so the first toast (often a flashed one at page load) lands in a region that
+// screen readers already watch.
+if (typeof document !== 'undefined') {
+    if (document.body) liveRegions();
+    else document.addEventListener('DOMContentLoaded', () => liveRegions(), { once: true });
+}
+
+// Messages for regions made just now wait a moment, in order, so the regions are registered before text goes in.
+let pending: [string, boolean][] | null = null;
+
+function announce(text: string, assertive: boolean): void {
+    if (liveRegions()) {
+        pending = [];
+        setTimeout(() => {
+            const list = pending ?? [];
+            pending = null;
+            list.forEach(([t, a]) => write(t, a));
+        }, 150);
+    }
+    if (pending) pending.push([text, assertive]);
+    else write(text, assertive);
+}
+
+function write(text: string, assertive: boolean): void {
     // Each message is its own node: a second toast right after the first adds to the region instead of replacing
     // the text before it is read. Old nodes go once a screen reader has had time to read them.
     const line = el('div', undefined, text);
-    (assertive ? live.assertive : live.polite).append(line);
+    (assertive ? live!.assertive : live!.polite).append(line);
     setTimeout(() => line.remove(), 7000);
 }
 
@@ -116,7 +147,8 @@ class Toast implements ToastHandle {
     update(options: Partial<ToastOptions>): ToastHandle {
         if (this.closing) return this;
         // A new type without a duration takes that type's default (a finished loading toast starts its timer).
-        const retyped = options.type && options.type !== this.input.type;
+        // A new type with new content replaces all of it; a bare type change keeps the text.
+        const retyped = options.type && options.type !== this.input.type && Object.keys(CONTENT).some((k) => k in options);
         if (retyped && !('duration' in options)) delete this.input.duration;
         const moved = options.position && options.position !== this.opts.position;
         Object.assign(this.input, retyped ? CONTENT : {}, options);

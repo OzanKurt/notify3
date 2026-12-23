@@ -50,7 +50,7 @@ describe('review fixes', () => {
         vi.useFakeTimers();
         notify3.error('first');
         notify3.error('second');
-        vi.advanceTimersByTime(100);
+        vi.advanceTimersByTime(200);
         expect(document.querySelector('[aria-live="assertive"]')!.textContent).toContain('first');
         expect(document.querySelector('[aria-live="assertive"]')!.textContent).toContain('second');
         vi.advanceTimersByTime(10_000);

@@ -151,10 +151,10 @@ describe('toasts', () => {
 
     it('announces through a polite live region, errors through an assertive one', () => {
         notify3.success('Saved', { title: 'Profile' });
-        vi.advanceTimersByTime(100);
+        vi.advanceTimersByTime(200);
         expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('Profile. Saved');
         notify3.error('Failed');
-        vi.advanceTimersByTime(100);
+        vi.advanceTimersByTime(200);
         expect(document.querySelector('[aria-live="assertive"]')!.textContent).toBe('Failed');
         // Toasts themselves never take focus.
         expect(document.activeElement).toBe(document.body);

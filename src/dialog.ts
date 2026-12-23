@@ -189,11 +189,16 @@ class Dialog implements DialogControl {
      */
     private watchModal(modal: HTMLElement): void {
         const gone = (): void => this.dismiss('programmatic');
-        for (const type of ['hide.bs.modal', 'hidden.bs.modal']) this.cleanups.push(on(modal, type, gone));
-        const jq = (window as unknown as { jQuery?: (el: Element) => { on(t: string, fn: () => void): unknown; off(t: string, fn: () => void): unknown } }).jQuery;
-        for (const type of jq ? ['hide.bs.modal', 'hidden.bs.modal'] : []) {
-            jq!(modal).on(type, gone);
-            this.cleanups.push(() => jq!(modal).off(type, gone));
+        // hide.bs.modal can be cancelled by a later listener (an unsaved-changes guard): decide after all have run.
+        const hiding = (e?: { defaultPrevented?: boolean; isDefaultPrevented?: () => boolean }): void =>
+            void setTimeout(() => !(e?.defaultPrevented || e?.isDefaultPrevented?.()) && gone());
+        this.cleanups.push(on(modal, 'hide.bs.modal', hiding), on(modal, 'hidden.bs.modal', gone));
+        type Handler = (e?: object) => void;
+        const jq = (window as unknown as { jQuery?: (el: Element) => { on(t: string, fn: Handler): unknown; off(t: string, fn: Handler): unknown } }).jQuery;
+        if (jq) {
+            jq(modal).on('hide.bs.modal', hiding);
+            jq(modal).on('hidden.bs.modal', gone);
+            this.cleanups.push(() => (jq(modal).off('hide.bs.modal', hiding), jq(modal).off('hidden.bs.modal', gone)));
         }
         const observer = new MutationObserver(() => (!modal.classList.contains('show') || !this.root.isConnected) && gone());
         observer.observe(modal, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
@@ -295,9 +300,15 @@ class Dialog implements DialogControl {
         return (o.focus && b[o.focus]) || (o.danger && b.cancel) || b.confirm || b.cancel || b.deny || this.el;
     }
 
-    private setBusy(on: boolean): void {
-        // The timer waits while work runs, so its result is not lost to a timeout.
-        if (this.o.timer && on !== this.busy && !this.closed) {
+    private timerPaused = false;
+
+    /**
+     * `own` marks notify3's own validate/preConfirm work: the timer waits for it, so its result is not lost to a
+     * timeout. showLoading() leaves the timer running, as in SweetAlert2 (an auto-closing loader).
+     */
+    private setBusy(on: boolean, own = false): void {
+        if (own && this.o.timer && !this.closed && on !== this.timerPaused) {
+            this.timerPaused = on;
             if (on) {
                 clearTimeout(this.timer);
                 this.timerEnd -= Date.now();
@@ -325,22 +336,22 @@ class Dialog implements DialogControl {
         try {
             if (o.input && o.validate) {
                 const check = o.validate(value!);
-                if (isThenable(check)) this.setBusy(true);
+                if (isThenable(check)) this.setBusy(true, true);
                 const message = await check;
-                this.setBusy(false);
+                this.setBusy(false, true);
                 if (message) return this.setError(message);
             }
             this.setError('');
             if (o.preConfirm) {
                 const r = o.preConfirm(value);
-                if (isThenable(r)) this.setBusy(true);
+                if (isThenable(r)) this.setBusy(true, true);
                 const out = await r;
-                this.setBusy(false);
+                this.setBusy(false, true);
                 if (out === false) return;
                 if (out !== undefined) value = out as InputValue;
             }
         } catch (e) {
-            this.setBusy(false);
+            this.setBusy(false, true);
             return this.setError(errorText(e));
         }
         this.finish({ isConfirmed: true, isDenied: false, isDismissed: false, value });
