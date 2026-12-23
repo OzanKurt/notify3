@@ -1,0 +1,122 @@
+{
+    "name": "@ozankurt/notify3",
+    "version": "0.1.0",
+    "description": "Dependency-free toasts and modal dialogs: one library for toastr- and SweetAlert2-style notifications.",
+    "type": "module",
+    "license": "MIT",
+    "author": "Ozan Kurt",
+    "main": "./dist/index.js",
+    "module": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./vue": {
+            "types": "./dist/frameworks/vue.d.ts",
+            "default": "./dist/frameworks/vue.js"
+        },
+        "./alpine": {
+            "types": "./dist/frameworks/alpine.d.ts",
+            "default": "./dist/frameworks/alpine.js"
+        },
+        "./jquery": {
+            "types": "./dist/frameworks/jquery.d.ts",
+            "default": "./dist/frameworks/jquery.js"
+        },
+        "./compat/swal": {
+            "types": "./dist/compat/swal.d.ts",
+            "default": "./dist/compat/swal.js"
+        },
+        "./compat/toastr": {
+            "types": "./dist/compat/toastr.d.ts",
+            "default": "./dist/compat/toastr.js"
+        },
+        "./global": "./dist/notify3.global.js",
+        "./css": {
+            "types": "./dist/css.d.ts",
+            "default": "./src/notify3.css"
+        },
+        "./themes/*": {
+            "types": "./dist/css.d.ts",
+            "default": "./src/themes/*.css"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "src/notify3.css",
+        "src/themes",
+        "skills",
+        "README.md",
+        "LICENSE"
+    ],
+    "sideEffects": [
+        "*.css",
+        "./src/frameworks/jquery.ts",
+        "./dist/frameworks/jquery.js",
+        "./dist/notify3.global.js",
+        "./dist/notify3.compat.swal.js",
+        "./dist/notify3.compat.toastr.js"
+    ],
+    "keywords": [
+        "toast",
+        "notification",
+        "toastr",
+        "sweetalert",
+        "dialog",
+        "modal",
+        "confirm",
+        "prompt",
+        "no-dependencies"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/OzanKurt/notify3.git"
+    },
+    "scripts": {
+        "build": "tsup && node scripts/copy-assets.mjs && node scripts/size.mjs",
+        "prepublishOnly": "npm test && npm run build",
+        "test": "vitest run",
+        "typecheck": "tsc --noEmit",
+        "screenshots": "node scripts/screenshots.js"
+    },
+    "peerDependencies": {
+        "alpinejs": "^3.0.0",
+        "jquery": ">=3",
+        "vue": "^3.0.0"
+    },
+    "peerDependenciesMeta": {
+        "alpinejs": {
+            "optional": true
+        },
+        "jquery": {
+            "optional": true
+        },
+        "vue": {
+            "optional": true
+        }
+    },
+    "devDependencies": {
+        "@playwright/test": "1.63.0",
+        "@types/jquery": "^4.0.1",
+        "alpinejs": "^3.17.6",
+        "bootstrap": "^5.3.8",
+        "bootstrap4": "npm:bootstrap@^4.6.2",
+        "jquery": "^4.1.0",
+        "jsdom": "^29.1.1",
+        "tsup": "^9.0.0",
+        "typescript": "~6.0.3",
+        "vitest": "^5.1.2",
+        "vue": "^3.5.47"
+    },
+    "overrides": {
+        "bootstrap4": {
+            "jquery": "$jquery"
+        }
+    }
+}
