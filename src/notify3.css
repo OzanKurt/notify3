@@ -1,0 +1,631 @@
+/*
+ * @ozankurt/notify3 base styles. Internal --n3-* tokens are fed by notify3's own
+ * --notify3-* overrides, then the host's --color-* tokens, then defaults.
+ */
+.notify3__region,
+.notify3__dialog {
+    --n3-surface: var(--notify3-surface, var(--color-surface, #fff));
+    --n3-surface-muted: var(--notify3-surface-muted, var(--color-surface-muted, #f1f5f9));
+    --n3-content: var(--notify3-content, var(--color-content, #0f172a));
+    --n3-muted: var(--notify3-muted, var(--color-muted, #64748b));
+    --n3-border: var(--notify3-border, var(--color-border, #e2e8f0));
+    --n3-primary: var(--notify3-primary, var(--color-primary-500, #2563eb));
+    --n3-on-primary: var(--notify3-on-primary, var(--color-on-primary, #fff));
+    --n3-success: var(--notify3-success, var(--color-success-500, #16a34a));
+    --n3-error: var(--notify3-error, var(--color-danger-500, #dc2626));
+    --n3-warning: var(--notify3-warning, var(--color-warning-500, #d97706));
+    --n3-info: var(--notify3-info, var(--color-info-500, #0284c7));
+    --n3-question: var(--notify3-question, var(--color-question-500, #6366f1));
+    --n3-backdrop: var(--notify3-backdrop, rgb(15 23 42 / 0.45));
+    --n3-radius: var(--notify3-radius, 0.75rem);
+    --n3-shadow: var(--notify3-shadow, 0 12px 32px -12px rgb(15 23 42 / 0.28), 0 4px 10px -6px rgb(15 23 42 / 0.14));
+}
+/* Dark fallbacks follow the page's declared color-scheme, not the OS setting. Host tokens still win. */
+@supports (color: light-dark(#000, #fff)) {
+    .notify3__region,
+    .notify3__dialog {
+        --n3-surface: var(--notify3-surface, var(--color-surface, light-dark(#fff, #1e293b)));
+        --n3-surface-muted: var(--notify3-surface-muted, var(--color-surface-muted, light-dark(#f1f5f9, #334155)));
+        --n3-content: var(--notify3-content, var(--color-content, light-dark(#0f172a, #f1f5f9)));
+        --n3-muted: var(--notify3-muted, var(--color-muted, light-dark(#64748b, #94a3b8)));
+        --n3-border: var(--notify3-border, var(--color-border, light-dark(#e2e8f0, #334155)));
+        --n3-primary: var(--notify3-primary, var(--color-primary-500, light-dark(#2563eb, #60a5fa)));
+        --n3-on-primary: var(--notify3-on-primary, var(--color-on-primary, light-dark(#fff, #0f172a)));
+        --n3-success: var(--notify3-success, var(--color-success-500, light-dark(#16a34a, #4ade80)));
+        --n3-error: var(--notify3-error, var(--color-danger-500, light-dark(#dc2626, #f87171)));
+        --n3-warning: var(--notify3-warning, var(--color-warning-500, light-dark(#d97706, #fbbf24)));
+        --n3-info: var(--notify3-info, var(--color-info-500, light-dark(#0284c7, #38bdf8)));
+        --n3-question: var(--notify3-question, var(--color-question-500, light-dark(#6366f1, #a5b4fc)));
+        --n3-backdrop: var(--notify3-backdrop, light-dark(rgb(15 23 42 / 0.45), rgb(2 6 23 / 0.7)));
+        --n3-shadow: var(--notify3-shadow, light-dark(0 12px 32px -12px rgb(15 23 42 / 0.28), 0 12px 32px -8px rgb(0 0 0 / 0.6)));
+    }
+}
+
+/* Accent per type, used by icons, progress bars and the timer. */
+.notify3,
+.notify3__dialog-icon {
+    --n3-accent: var(--n3-primary);
+}
+.notify3--success,
+.notify3__dialog-icon--success {
+    --n3-accent: var(--n3-success);
+}
+.notify3--error,
+.notify3__dialog-icon--error {
+    --n3-accent: var(--n3-error);
+}
+.notify3--warning,
+.notify3__dialog-icon--warning {
+    --n3-accent: var(--n3-warning);
+}
+.notify3--info,
+.notify3__dialog-icon--info {
+    --n3-accent: var(--n3-info);
+}
+.notify3__dialog-icon--question {
+    --n3-accent: var(--n3-question);
+}
+.notify3--loading {
+    --n3-accent: var(--n3-primary);
+}
+
+.notify3__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Toasts */
+
+.notify3__region {
+    position: fixed;
+    z-index: 1090; /* above Bootstrap modals (1055) and notify3 dialogs (1080) */
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    box-sizing: border-box;
+    width: min(23rem, calc(100vw - 2rem));
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+    --n3-enter: -0.75rem;
+}
+.notify3__region[data-position^='top'] {
+    top: 1rem;
+}
+.notify3__region[data-position^='bottom'] {
+    bottom: 1rem;
+    --n3-enter: 0.75rem;
+}
+.notify3__region[data-position$='left'] {
+    left: 1rem;
+}
+.notify3__region[data-position$='right'] {
+    right: 1rem;
+}
+.notify3__region[data-position$='center'] {
+    left: 50%;
+    transform: translateX(-50%);
+}
+@media (max-width: 30rem) {
+    .notify3__region[data-position] {
+        left: 0.5rem;
+        right: 0.5rem;
+        width: auto;
+        transform: none;
+    }
+}
+
+.notify3 {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    padding: 0.875rem 2.75rem 0.875rem 0.875rem;
+    overflow: hidden;
+    border: 1px solid var(--n3-border);
+    border-radius: var(--n3-radius);
+    background: var(--n3-surface);
+    color: var(--n3-content);
+    box-shadow: var(--n3-shadow);
+    font-family: inherit;
+    font-size: 0.875rem;
+    line-height: 1.43;
+    text-align: start;
+    pointer-events: auto;
+    touch-action: pan-y;
+    transition:
+        transform 0.2s ease,
+        opacity 0.2s ease;
+    animation: notify3-in 0.36s cubic-bezier(0.21, 1.02, 0.73, 1);
+}
+.notify3.is-clickable {
+    cursor: pointer;
+}
+.notify3.is-dragging {
+    transition: none;
+    user-select: none;
+}
+.notify3.is-leaving {
+    height: 0 !important;
+    margin-bottom: -0.625rem;
+    padding-block: 0;
+    border-width: 0;
+    opacity: 0;
+    transform: translateX(var(--n3-swipe, 0)) scale(0.96);
+    pointer-events: none;
+    transition:
+        height 0.26s ease,
+        margin 0.26s ease,
+        padding 0.26s ease,
+        border-width 0.26s ease,
+        opacity 0.18s ease,
+        transform 0.26s ease;
+}
+
+.notify3__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--n3-accent) 14%, transparent);
+    color: var(--n3-accent);
+}
+.notify3__icon .notify3__svg {
+    width: 2rem;
+    height: 2rem;
+    stroke-width: 2.4;
+}
+.notify3__icon .notify3__ring {
+    display: none;
+}
+.notify3__icon .notify3__svg--loading {
+    width: 1.375rem;
+    height: 1.375rem;
+    stroke-width: 2.6;
+}
+.notify3__icon > :not(.notify3__svg) {
+    max-width: 1.25rem;
+    max-height: 1.25rem;
+}
+
+.notify3__content {
+    flex: 1;
+    min-width: 0;
+    padding-block: 0.3rem;
+    overflow-wrap: anywhere;
+}
+.notify3__title {
+    font-weight: 600;
+}
+.notify3__message {
+    white-space: pre-line;
+}
+.notify3__title + .notify3__message {
+    margin-top: 0.125rem;
+    color: var(--n3-muted);
+}
+.notify3__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.625rem;
+}
+
+.notify3__close,
+.notify3__dialog-close {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.625rem;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--n3-muted);
+    cursor: pointer;
+}
+.notify3__close svg,
+.notify3__dialog-close svg {
+    width: 1rem;
+    height: 1rem;
+}
+.notify3__close:hover,
+.notify3__dialog-close:hover {
+    background: var(--n3-surface-muted);
+    color: var(--n3-content);
+}
+
+.notify3__progress,
+.notify3__timer {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: color-mix(in srgb, var(--n3-accent, var(--n3-primary)) 12%, transparent);
+}
+.notify3__progress span,
+.notify3__timer span {
+    display: block;
+    height: 100%;
+    background: var(--n3-accent, var(--n3-primary));
+    transform-origin: left;
+    animation: notify3-progress var(--n3-duration) linear forwards;
+}
+.notify3.is-paused .notify3__progress span {
+    animation-play-state: paused;
+}
+
+/* Buttons (toast actions and dialog buttons) */
+
+.notify3__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: var(--n3-primary);
+    color: var(--n3-on-primary);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    transition:
+        filter 0.15s ease,
+        background-color 0.15s ease;
+}
+.notify3__btn:hover {
+    filter: brightness(0.94);
+}
+.notify3__btn--danger {
+    background: var(--n3-error);
+    color: #fff;
+}
+.notify3__btn--success {
+    background: var(--n3-success);
+    color: #fff;
+}
+.notify3__btn--default {
+    border-color: var(--n3-border);
+    background: var(--n3-surface);
+    color: var(--n3-content);
+}
+.notify3__btn--default:hover {
+    filter: none;
+    background: var(--n3-surface-muted);
+}
+.notify3__btn[aria-disabled='true'] {
+    cursor: default;
+    filter: none;
+}
+.notify3__btn[aria-disabled='true']:not(.is-loading) {
+    opacity: 0.6;
+}
+.notify3__btn:focus-visible,
+.notify3__close:focus-visible,
+.notify3__dialog-close:focus-visible {
+    outline: 2px solid var(--n3-primary);
+    outline-offset: 2px;
+}
+.notify3__spinner {
+    width: 1em;
+    height: 1em;
+    box-sizing: border-box;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: notify3-spin 0.7s linear infinite;
+}
+
+/* Dialogs */
+
+.notify3__dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 1080; /* above Bootstrap modals (1055) and date3 popups (1070) */
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    padding: 1rem;
+    overflow-y: auto;
+}
+.notify3__dialog.is-leaving {
+    pointer-events: none;
+}
+.notify3__backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--n3-backdrop);
+    animation: notify3-fade 0.2s ease-out;
+}
+.notify3__panel {
+    position: relative;
+    box-sizing: border-box;
+    width: min(28rem, 100%);
+    padding: 2rem 1.75rem 1.625rem;
+    overflow: hidden;
+    border: 1px solid var(--n3-border);
+    border-radius: calc(var(--n3-radius) + 0.25rem);
+    background: var(--n3-surface);
+    color: var(--n3-content);
+    box-shadow: 0 24px 48px -12px rgb(15 23 42 / 0.35);
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.5;
+    text-align: center;
+    outline: none;
+    animation: notify3-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+.is-leaving > .notify3__panel {
+    animation: notify3-pop-out 0.16s ease-in forwards;
+}
+.is-leaving > .notify3__backdrop {
+    animation: notify3-fade 0.16s ease-in reverse forwards;
+}
+
+.notify3__dialog-icon {
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin: 0 auto 1.125rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--n3-accent) 11%, transparent);
+    color: var(--n3-accent);
+}
+.notify3__dialog-icon .notify3__svg {
+    width: 3.5rem;
+    height: 3.5rem;
+    stroke-width: 1.6;
+}
+.notify3__dialog-icon > :not(.notify3__svg) {
+    max-width: 3rem;
+    max-height: 3rem;
+}
+
+/* The icons draw themselves: the ring, then the glyph. */
+.notify3__ring,
+.notify3__glyph {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: notify3-draw 0.45s ease-out forwards;
+}
+.notify3__glyph {
+    animation-delay: 0.3s;
+}
+.notify3__icon .notify3__glyph {
+    animation-delay: 0.12s;
+    animation-duration: 0.35s;
+}
+.notify3__arc {
+    transform-origin: 12px 12px;
+    animation: notify3-spin 0.8s linear infinite;
+}
+
+.notify3__dialog-title {
+    margin: 0 0 0.5rem;
+    color: var(--n3-content);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.notify3__dialog-text {
+    margin: 0;
+    color: var(--n3-muted);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.notify3__dialog-close {
+    top: 0.75rem;
+    right: 0.75rem;
+}
+
+.notify3__field {
+    margin-top: 1.25rem;
+    text-align: start;
+}
+.notify3__label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+.notify3__input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--n3-border);
+    border-radius: 0.5rem;
+    background: var(--n3-surface);
+    color: var(--n3-content);
+    font: inherit;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+textarea.notify3__input {
+    min-height: 6rem;
+    resize: vertical;
+}
+.notify3__input:focus {
+    border-color: var(--n3-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--n3-primary) 22%, transparent);
+}
+.notify3__input[aria-invalid='true'] {
+    border-color: var(--n3-error);
+}
+.notify3__input[aria-invalid='true']:focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--n3-error) 22%, transparent);
+}
+.notify3__choices {
+    display: grid;
+    gap: 0.5rem;
+}
+.notify3__choice {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    cursor: pointer;
+}
+.notify3__check {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--n3-primary);
+}
+.notify3__error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    margin-top: 0.5rem;
+    color: var(--n3-error);
+    font-size: 0.875rem;
+}
+.notify3__field + .notify3__error {
+    justify-content: flex-start;
+}
+.notify3__error::before {
+    content: '!';
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--n3-error);
+    color: var(--n3-surface);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+}
+.notify3__error[hidden] {
+    display: none;
+}
+
+.notify3__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.625rem;
+    margin-top: 1.5rem;
+}
+.notify3__buttons .notify3__btn {
+    min-width: 6rem;
+    padding: 0.625rem 1.125rem;
+    font-size: 0.9375rem;
+}
+.notify3__timer {
+    height: 4px;
+}
+
+@media (max-width: 30rem) {
+    .notify3__panel {
+        padding: 1.75rem 1.25rem 1.25rem;
+    }
+    .notify3__buttons .notify3__btn {
+        flex: 1;
+    }
+}
+
+@keyframes notify3-in {
+    from {
+        opacity: 0;
+        transform: translateY(var(--n3-enter, -0.75rem)) scale(0.97);
+    }
+}
+@keyframes notify3-progress {
+    to {
+        transform: scaleX(0);
+    }
+}
+@keyframes notify3-fade {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes notify3-pop {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem) scale(0.95);
+    }
+}
+@keyframes notify3-pop-out {
+    to {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+}
+@keyframes notify3-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+@keyframes notify3-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notify3,
+    .notify3__panel,
+    .notify3__backdrop,
+    .notify3__ring,
+    .notify3__glyph {
+        animation: none !important;
+    }
+    .notify3__ring,
+    .notify3__glyph {
+        stroke-dashoffset: 0;
+    }
+    .notify3,
+    .notify3.is-leaving,
+    .notify3__btn,
+    .notify3__input {
+        transition: none;
+    }
+    /* Spinners still turn, slower: they are the only sign that work is going on. */
+    .notify3__arc,
+    .notify3__spinner {
+        animation-duration: 1.6s;
+    }
+}
+
+@media (forced-colors: active) {
+    .notify3,
+    .notify3__panel {
+        border: 1px solid CanvasText;
+    }
+    .notify3__btn {
+        border-color: ButtonText;
+    }
+    .notify3__progress span,
+    .notify3__timer span {
+        background: Highlight;
+    }
+    .notify3__input[aria-invalid='true'] {
+        border: 2px solid Mark;
+    }
+}

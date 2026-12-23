@@ -1,0 +1,26 @@
+/*
+ * @ozankurt/notify3 Bootstrap 4 preset. Bootstrap 4 has CSS variables only for its
+ * theme colors, so the other values are the BS4 defaults.
+ *   import '@ozankurt/notify3/themes/bootstrap4';
+ */
+html .notify3__region,
+html .notify3__dialog {
+    --n3-surface: #fff;
+    --n3-surface-muted: #f8f9fa;
+    --n3-content: #212529;
+    --n3-muted: var(--secondary, #6c757d);
+    --n3-border: #dee2e6;
+    --n3-primary: var(--primary, #007bff);
+    --n3-on-primary: #fff;
+    --n3-success: var(--success, #28a745);
+    --n3-error: var(--danger, #dc3545);
+    --n3-warning: var(--warning, #ffc107);
+    --n3-info: var(--info, #17a2b8);
+    --n3-question: var(--secondary, #6c757d);
+    --n3-radius: 0.3rem;
+    --n3-backdrop: rgb(0 0 0 / 0.5);
+}
+html .notify3__btn,
+html .notify3__input {
+    border-radius: 0.25rem;
+}
